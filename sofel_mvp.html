@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOFEL (소펠) — 바이오 생분해 더마 색조 MVP 대시보드</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Fredoka (soft rounded brand wordmark) & Noto Sans KR / Pretendard -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sofel: {
+              sky: '#DCE7F3',
+              blue: '#B7CBE2',
+              blueDeep: '#8FB0D4',
+              blueDark: '#5E84AD',
+              cream: '#FAF8F3',
+              creamDark: '#F3EFE6',
+              ink: '#2C3540',
+              muted: '#606D7E',
+              rose: '#E4A8B2',
+              peach: '#F1B9A6',
+              sand: '#DEC2AA',
+              shimmer: '#F3ECE5'
+            }
+          },
+          fontFamily: {
+            sans: ['"Pretendard Variable"', '"Noto Sans KR"', 'sans-serif'],
+            logo: ['"Fredoka"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --speed: 1;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #FAF8F3;
+      color: #2C3540;
+      font-family: 'Pretendard Variable', 'Noto Sans KR', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Soft Editorial Card */
+    .card-editorial {
+      background: #FFFFFF;
+      border: 1px solid rgba(183, 203, 226, 0.45);
+      box-shadow: 0 10px 34px -14px rgba(44, 53, 64, 0.08);
+    }
+
+    /* Hotspot Pulse */
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(94, 132, 173, 0.65); }
+      70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(94, 132, 173, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(94, 132, 173, 0); }
+    }
+    .hotspot-pulse {
+      animation: pulseRing 2.2s infinite;
+    }
+
+    /* Dropzone highlight */
+    .dropzone-active {
+      border-color: #5E84AD !important;
+      background-color: #DCE7F3 !important;
+    }
+
+    /* Drop-Test Animations */
+    @keyframes hardDropAnim {
+      0% { transform: translateY(0) rotate(0deg); }
+      52% { transform: translateY(var(--drop-px, 110px)) rotate(11deg); }
+      65% { transform: translateY(calc(var(--drop-px, 110px) - 8px)) rotate(-5deg) scale(1.05, 0.9); }
+      100% { transform: translateY(var(--drop-px, 110px)) rotate(7deg); }
+    }
+    @keyframes softDropAnim {
+      0% { transform: translateY(0) scale(1, 1); }
+      44% { transform: translateY(var(--drop-px, 110px)) scale(1.16, 0.8); }
+      62% { transform: translateY(calc(var(--drop-px, 110px) - 34px)) scale(0.93, 1.09); }
+      78% { transform: translateY(var(--drop-px, 110px)) scale(1.06, 0.94); }
+      90% { transform: translateY(calc(var(--drop-px, 110px) - 8px)) scale(0.98, 1.02); }
+      100% { transform: translateY(var(--drop-px, 110px)) scale(1, 1); }
+    }
+    .anim-hard-drop { animation: hardDropAnim 0.85s ease-in forwards; }
+    .anim-soft-drop { animation: softDropAnim 1.15s cubic-bezier(0.28, 0.84, 0.42, 1) forwards; }
+
+    /* ==========================================
+       3D-like Squishy Compact Refill Motion CSS
+    =========================================== */
+    .squishy-case {
+      background: linear-gradient(145deg, #DCE7F3 0%, #B7CBE2 48%, #8FB0D4 100%);
+      box-shadow:
+        0 26px 46px -16px rgba(94, 132, 173, 0.42),
+        0 10px 20px -8px rgba(44, 53, 64, 0.12),
+        inset 0 8px 16px rgba(255, 255, 255, 0.8),
+        inset 0 -10px 18px rgba(94, 132, 173, 0.34);
+    }
+
+    .cream-tray {
+      background: linear-gradient(160deg, #FFFFFF 0%, #FAF8F3 62%, #F3EFE6 100%);
+      box-shadow:
+        inset 0 4px 10px rgba(44, 53, 64, 0.08),
+        0 2px 4px rgba(255, 255, 255, 0.9);
+    }
+
+    .pan-slot {
+      background: linear-gradient(145deg, #E2DACB 0%, #EFE9DE 100%);
+      box-shadow: inset 0 4px 10px rgba(44, 53, 64, 0.14);
+    }
+
+    .eyeshadow-pan {
+      box-shadow:
+        0 4px 10px rgba(44, 53, 64, 0.12),
+        inset 0 2px 4px rgba(255, 255, 255, 0.65),
+        inset 0 -3px 6px rgba(44, 53, 64, 0.08);
+    }
+
+    .shimmer-overlay {
+      background:
+        radial-gradient(circle at 22% 25%, rgba(255,255,255,0.92) 0%, transparent 18%),
+        radial-gradient(circle at 74% 34%, rgba(255,255,255,0.75) 0%, transparent 14%),
+        radial-gradient(circle at 46% 72%, rgba(255,255,255,0.85) 0%, transparent 16%),
+        linear-gradient(135deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 45%, rgba(255,255,255,0.35) 100%);
+    }
+
+    .compact-stage.state-pop .squishy-case {
+      animation: caseSquish calc(0.65s / var(--speed)) cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes caseSquish {
+      0% { transform: scale(1, 1); }
+      35% { transform: scale(1.028, 0.962) translateY(3px); }
+      70% { transform: scale(0.992, 1.012) translateY(-2px); }
+      100% { transform: scale(1, 1); }
+    }
+
+    .push-indicator {
+      opacity: 0;
+      transform: translateY(22px) scale(0.9);
+    }
+    .compact-stage.state-pop .push-indicator {
+      animation: fingerPush calc(1.3s / var(--speed)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes fingerPush {
+      0% { opacity: 0; transform: translateY(26px) scale(0.9); }
+      25% { opacity: 1; transform: translateY(2px) scale(1); }
+      45% { opacity: 1; transform: translateY(-6px) scale(0.94); }
+      75% { opacity: 1; transform: translateY(0px) scale(1); }
+      100% { opacity: 0; transform: translateY(18px) scale(0.92); }
+    }
+
+    .old-pan {
+      opacity: 1;
+      transform: translate(0, 0) rotate(0deg) scale(1);
+    }
+    .compact-stage.state-pop .old-pan {
+      animation: oldPanPopOut calc(1.35s / var(--speed)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .compact-stage.state-insert .old-pan,
+    .compact-stage.state-lock .old-pan {
+      opacity: 0;
+      transform: translate(115px, -55px) rotate(18deg) scale(0.75);
+      pointer-events: none;
+    }
+    @keyframes oldPanPopOut {
+      0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+      25% { opacity: 1; transform: translate(0, -14px) rotate(-4deg) scale(1.04); }
+      55% { opacity: 0.95; transform: translate(55px, -48px) rotate(10deg) scale(0.96); }
+      100% { opacity: 0; transform: translate(120px, -62px) rotate(18deg) scale(0.72); }
+    }
+
+    .new-pan {
+      opacity: 0;
+      transform: translate(110px, -110px) rotate(-10deg) scale(0.88);
+    }
+    .compact-stage.state-insert .new-pan {
+      animation: newPanGlideIn calc(1.35s / var(--speed)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes newPanGlideIn {
+      0% { opacity: 0; transform: translate(110px, -105px) rotate(-10deg) scale(0.9); }
+      45% { opacity: 1; transform: translate(0, -48px) rotate(0deg) scale(1.06); }
+      72% { opacity: 1; transform: translate(0, -34px) rotate(0deg) scale(1.04); }
+      100% { opacity: 1; transform: translate(0, -12px) rotate(0deg) scale(1.02); }
+    }
+
+    .compact-stage.state-lock .new-pan {
+      animation: newPanSnapLock calc(0.65s / var(--speed)) cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes newPanSnapLock {
+      0% { opacity: 1; transform: translate(0, -12px) scale(1.02); }
+      45% { opacity: 1; transform: translate(0, 4px) scale(0.96); }
+      75% { opacity: 1; transform: translate(0, -2px) scale(1.015); }
+      100% { opacity: 1; transform: translate(0, 0) scale(1); }
+    }
+
+    .ripple-ring {
+      opacity: 0;
+      transform: scale(0.75);
+      pointer-events: none;
+    }
+    .compact-stage.state-lock .ripple-ring {
+      animation: ripplePulse calc(0.9s / var(--speed)) ease-out forwards;
+    }
+    @keyframes ripplePulse {
+      0% { opacity: 0.9; transform: scale(0.78); }
+      100% { opacity: 0; transform: scale(1.48); }
+    }
+
+    .lock-badge {
+      opacity: 0;
+      transform: translate(-50%, 6px) scale(0.6);
+      pointer-events: none;
+    }
+    .compact-stage.state-lock .lock-badge {
+      animation: badgePop calc(1.1s / var(--speed)) cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes badgePop {
+      0% { opacity: 0; transform: translate(-50%, 8px) scale(0.6); }
+      35% { opacity: 1; transform: translate(-50%, -18px) scale(1.08); }
+      65% { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+      100% { opacity: 0.96; transform: translate(-50%, -24px) scale(1); }
+    }
+
+    .sparkle-item {
+      opacity: 0;
+      transform: scale(0);
+    }
+    .compact-stage.state-lock .sparkle-item {
+      animation: sparkleBurst calc(0.85s / var(--speed)) ease-out forwards;
+    }
+    @keyframes sparkleBurst {
+      0% { opacity: 0; transform: translate(0, 0) scale(0.2); }
+      35% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1.15); }
+      100% { opacity: 0; transform: translate(calc(var(--tx) * 1.4), calc(var(--ty) * 1.4)) scale(0.4); }
+    }
+
+    .step-card {
+      transition: all 0.25s ease;
+    }
+    .step-card.active {
+      border-color: #5E84AD;
+      background-color: #FFFFFF;
+      box-shadow: 0 12px 26px -10px rgba(94, 132, 173, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =========================================================
+       1. Sticky Navigation Bar
+  ========================================================== -->
+  <header class="sticky top-0 z-50 bg-sofel-cream/92 backdrop-blur-md border-b border-sofel-blue/50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <!-- Left: Rounded SOFEL wordmark + MVP badge -->
+      <div class="flex items-center justify-between lg:justify-start gap-2.5">
+        <a href="#intro" class="flex items-center gap-2">
+          <span class="font-logo text-3xl tracking-wider text-sofel-blueDark leading-none">SOFEL</span>
+          <span class="text-[11px] font-bold bg-sofel-sky text-sofel-blueDark px-2.5 py-0.5 rounded-full border border-sofel-blue/60">MVP 대시보드</span>
+        </a>
+        <!-- Mobile Image Replace Button -->
+        <label for="heroUploadInput" class="lg:hidden cursor-pointer inline-flex items-center gap-1 text-[11px] font-bold bg-sofel-ink text-white px-3 py-1.5 rounded-full">
+          📷 제품 사진 변경
+        </label>
+      </div>
+
+      <!-- Center: Smooth-scroll links -->
+      <nav class="flex items-center gap-1 bg-sofel-creamDark p-1 rounded-full overflow-x-auto no-scrollbar">
+        <a href="#intro" class="text-[11px] font-semibold px-3 py-1.5 rounded-full text-sofel-ink hover:bg-white transition whitespace-nowrap">소개</a>
+        <a href="#material" class="text-[11px] font-semibold px-3 py-1.5 rounded-full text-sofel-ink hover:bg-white transition whitespace-nowrap">생분해 말랑 소재</a>
+        <a href="#droptest" class="text-[11px] font-semibold px-3 py-1.5 rounded-full text-sofel-ink hover:bg-white transition whitespace-nowrap">낙하 테스트</a>
+        <a href="#formula" class="text-[11px] font-semibold px-3 py-1.5 rounded-full text-sofel-ink hover:bg-white transition whitespace-nowrap">더마 성분</a>
+        <a href="#refill" class="text-[11px] font-semibold px-3 py-1.5 rounded-full text-sofel-ink hover:bg-white transition whitespace-nowrap">컬러 &amp; 리필 모션</a>
+        <a href="#compare" class="text-[11px] font-semibold px-3 py-1.5 rounded-full text-sofel-ink hover:bg-white transition whitespace-nowrap">경쟁력 비교</a>
+        <a href="#poll" class="text-[11px] font-semibold px-3 py-1.5 rounded-full text-sofel-ink hover:bg-white transition whitespace-nowrap">선호도 투표</a>
+      </nav>
+
+      <!-- Right: Replace hero image button -->
+      <div class="hidden lg:block shrink-0">
+        <input type="file" id="heroUploadInput" accept="image/*" class="hidden" />
+        <label for="heroUploadInput" class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold bg-sofel-ink hover:bg-sofel-blueDark text-white px-4 py-2 rounded-full transition shadow-sm">
+          <span>📷</span> 제품 사진 변경
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 pb-14 space-y-8 flex-1">
+
+    <!-- =========================================================
+         2. Hero Product Showcase & KPIs
+    ========================================================== -->
+    <section id="intro" class="scroll-mt-24 card-editorial rounded-[2rem] p-6 sm:p-8 lg:p-10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <!-- Left Copy Column -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="flex flex-wrap gap-2">
+            <span class="text-[11px] font-bold bg-sofel-sky text-sofel-blueDark px-3 py-1 rounded-full">🌿 바이오 생분해 말랑 케이스</span>
+            <span class="text-[11px] font-bold bg-sofel-creamDark text-sofel-ink px-3 py-1 rounded-full">2030 더마 색조 MVP</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl font-extrabold text-sofel-ink leading-tight break-keep">
+            떨어뜨려도 깨지지 않는,<br />
+            <span class="text-sofel-blueDark">바를수록 편안한</span> 더마 색조
+          </h1>
+
+          <p class="text-sm text-sofel-muted leading-relaxed break-keep">
+            가방 속에서 깨지고 가루가 날리던 섀도우, 버릴 때마다 신경 쓰이던 플라스틱 용기. SOFEL(소펠)은 <strong>바이오 생분해 말랑 케이스</strong>와 <strong>판테놀 · PDRN 비건 더마 포뮬러</strong>, 그리고 <strong>간편한 리필 구조</strong>로 2030 여성의 데일리 파우치를 새롭게 설계했습니다.
+          </p>
+
+          <ul class="space-y-2 text-xs sm:text-sm font-medium text-sofel-ink">
+            <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-sofel-sky text-sofel-blueDark flex items-center justify-center text-[11px] font-bold">✓</span>충격을 흡수해 파손 걱정을 줄이는 탄성 범퍼 설계</li>
+            <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-sofel-sky text-sofel-blueDark flex items-center justify-center text-[11px] font-bold">✓</span>보습·장벽 케어에 도움을 주는 판테놀 &amp; PDRN 함유</li>
+            <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-sofel-sky text-sofel-blueDark flex items-center justify-center text-[11px] font-bold">✓</span>겉 케이스는 그대로 두고 내부 팬만 간편 교체</li>
+          </ul>
+
+          <div class="flex flex-wrap gap-3 pt-1">
+            <a href="#refill" class="inline-flex items-center justify-center gap-2 bg-sofel-blueDark hover:bg-sofel-ink text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-full transition shadow-sm">
+              리필 모션 보기 →
+            </a>
+            <a href="#droptest" class="inline-flex items-center justify-center gap-2 bg-sofel-creamDark hover:bg-sofel-sky text-sofel-ink text-xs sm:text-sm font-bold px-5 py-3 rounded-full border border-sofel-blue/50 transition">
+              낙하 테스트 해보기
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Interactive Product Image Viewer + Hotspots -->
+        <div class="lg:col-span-7 space-y-4">
+          <div id="imageDropzone" class="relative rounded-3xl bg-gradient-to-br from-sofel-sky via-sofel-cream to-sofel-blue/40 border-2 border-dashed border-sofel-blueDeep/60 overflow-hidden min-h-[300px] sm:min-h-[390px] flex items-center justify-center transition">
+            <!-- Hero Product Image -->
+            <img
+              id="heroProductImg"
+              src="Gemini_Generated_Image_fc50fef786cefc81.png"
+              alt="SOFEL 바이오 생분해 말랑 4구 섀도우 패키지"
+              class="w-full h-full max-h-[410px] object-cover rounded-2xl"
+            />
+
+            <!-- Stylized Inline SVG Fallback -->
+            <div id="heroSvgFallback" class="hidden flex-col items-center justify-center p-6 text-center w-full">
+              <svg viewBox="0 0 360 220" class="w-full max-w-[340px] h-auto drop-shadow-md" aria-label="SOFEL 4구 섀도우 일러스트">
+                <!-- Outer Squishy Case -->
+                <rect x="30" y="20" width="160" height="160" rx="44" fill="#B7CBE2" stroke="#FFFFFF" stroke-width="5" />
+                <rect x="52" y="42" width="116" height="116" rx="28" fill="#FAF8F3" />
+                <text x="110" y="108" text-anchor="middle" fill="#5E84AD" font-family="Fredoka, sans-serif" font-size="24" font-weight="700">SOFEL</text>
+                <!-- Open Palette -->
+                <rect x="170" y="34" width="160" height="160" rx="40" fill="#DCE7F3" stroke="#FFFFFF" stroke-width="5" />
+                <rect x="190" y="54" width="120" height="120" rx="22" fill="#FAF8F3" />
+                <rect x="200" y="64" width="46" height="46" rx="12" fill="#E4A8B2" />
+                <rect x="254" y="64" width="46" height="46" rx="12" fill="#F1B9A6" />
+                <rect x="200" y="118" width="46" height="46" rx="12" fill="#DEC2AA" />
+                <rect x="254" y="118" width="46" height="46" rx="12" fill="#F3ECE5" stroke="#DEC2AA" stroke-width="1.5" />
+              </svg>
+              <p class="text-[11px] font-semibold text-sofel-muted mt-2">
+                사진 파일을 끌어다 놓거나 상단 <strong>제품 사진 변경</strong> 버튼으로 실제 이미지를 불러오세요.
+              </p>
+            </div>
+
+            <!-- 3 Clickable Pulsating Hotspots -->
+            <div class="absolute inset-0 pointer-events-none">
+              <button type="button" data-hotspot="1" class="hotspot-btn pointer-events-auto absolute top-[46%] left-[26%] -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 group">
+                <span class="w-8 h-8 rounded-full bg-sofel-blueDark text-white font-bold text-sm flex items-center justify-center border-2 border-white shadow-lg hotspot-pulse group-hover:scale-110 transition">1</span>
+                <span class="hidden sm:inline-block text-[11px] font-bold bg-white/95 text-sofel-ink px-2.5 py-1 rounded-full shadow border border-sofel-blue/50">말랑 외장 케이스</span>
+              </button>
+
+              <button type="button" data-hotspot="2" class="hotspot-btn pointer-events-auto absolute top-[62%] left-[63%] -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 group">
+                <span class="w-8 h-8 rounded-full bg-sofel-rose text-white font-bold text-sm flex items-center justify-center border-2 border-white shadow-lg hotspot-pulse group-hover:scale-110 transition">2</span>
+                <span class="hidden sm:inline-block text-[11px] font-bold bg-white/95 text-sofel-ink px-2.5 py-1 rounded-full shadow border border-sofel-rose/50">비건 더마 섀도우</span>
+              </button>
+
+              <button type="button" data-hotspot="3" class="hotspot-btn pointer-events-auto absolute top-[72%] left-[80%] -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 group">
+                <span class="w-8 h-8 rounded-full bg-sofel-ink text-white font-bold text-sm flex items-center justify-center border-2 border-white shadow-lg hotspot-pulse group-hover:scale-110 transition">3</span>
+                <span class="hidden sm:inline-block text-[11px] font-bold bg-white/95 text-sofel-ink px-2.5 py-1 rounded-full shadow border border-sofel-ink/20">간편 리필 팬</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Hotspot Info Bar -->
+          <div class="bg-sofel-cream rounded-2xl p-4 border border-sofel-creamDark flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <span id="hsBadge" class="w-7 h-7 rounded-full bg-sofel-blueDark text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <div>
+                <h2 id="hsTitle" class="text-sm font-bold text-sofel-ink">바이오 생분해 말랑 외장 케이스 (PBAT·PHA·PLA)</h2>
+                <p id="hsDesc" class="text-xs text-sofel-muted mt-0.5">충격 흡수 &amp; 탄성 회복력을 갖춘 말랑한 스퀴시 범퍼 구조로 낙하 파손 걱정을 줄이고 먼지 부착을 최소화했습니다.</p>
+              </div>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" data-hotspot="1" class="hotspot-btn text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-sofel-blue/50 hover:bg-sofel-sky transition">①</button>
+              <button type="button" data-hotspot="2" class="hotspot-btn text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-sofel-blue/50 hover:bg-sofel-sky transition">②</button>
+              <button type="button" data-hotspot="3" class="hotspot-btn text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-sofel-blue/50 hover:bg-sofel-sky transition">③</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-8 pt-6 border-t border-sofel-creamDark">
+        <div class="bg-sofel-cream rounded-2xl p-4 border border-sofel-creamDark">
+          <p class="text-[11px] font-semibold text-sofel-muted">생분해 소재 비율</p>
+          <p class="text-xl font-extrabold text-sofel-blueDark mt-1">100%</p>
+          <p class="text-[10px] text-sofel-muted mt-0.5">PBAT · PHA · PLA 배합</p>
+        </div>
+        <div class="bg-sofel-cream rounded-2xl p-4 border border-sofel-creamDark">
+          <p class="text-[11px] font-semibold text-sofel-muted">충격 흡수 설계</p>
+          <p class="text-xl font-extrabold text-sofel-ink mt-1">말랑 범퍼</p>
+          <p class="text-[10px] text-sofel-muted mt-0.5">탄성 회복 &amp; 파손 완화</p>
+        </div>
+        <div class="bg-sofel-cream rounded-2xl p-4 border border-sofel-creamDark">
+          <p class="text-[11px] font-semibold text-sofel-muted">비건 더마 포뮬러</p>
+          <p class="text-xl font-extrabold text-sofel-ink mt-1">판테놀 · PDRN</p>
+          <p class="text-[10px] text-sofel-muted mt-0.5">보습·컨디셔닝 케어 도움</p>
+        </div>
+        <div class="bg-sofel-cream rounded-2xl p-4 border border-sofel-creamDark">
+          <p class="text-[11px] font-semibold text-sofel-muted">리필 교체</p>
+          <p class="text-xl font-extrabold text-emerald-600 mt-1">3단계</p>
+          <p class="text-[10px] text-sofel-muted mt-0.5">쏙 끼워 간편한 교체</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         3. 바이오 생분해 말랑 소재 성분 분석 (Material Section)
+    ========================================================== -->
+    <section id="material" class="scroll-mt-24 card-editorial rounded-[2rem] p-6 sm:p-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+        <div>
+          <span class="text-[11px] font-bold tracking-widest text-sofel-blueDark uppercase">Biodegradable Material</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-sofel-ink mt-1">바이오 생분해 말랑 소재 성분 분석</h2>
+          <p class="text-xs sm:text-sm text-sofel-muted mt-1">
+            일반 플라스틱 대신 3가지 생분해성 바이오 폴리머를 조합해 <strong>말랑한 탄성, 자연 분해성, 케이스 형태 유지력</strong>을 모두 챙겼습니다.
+          </p>
+        </div>
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3.5 py-1.5 rounded-full shrink-0">
+          🌿 BPA · 프탈레이트 무첨가 · 먼지 부착 최소화 표면 처리
+        </span>
+      </div>
+
+      <!-- Interactive Ratio Bar -->
+      <div class="bg-sofel-cream rounded-2xl p-5 border border-sofel-creamDark mb-6">
+        <div class="flex items-center justify-between text-xs font-bold mb-2.5">
+          <span class="text-sofel-ink">권장 바이오 생분해 소재 배합 비율 (기획 기준)</span>
+          <span id="materialHighlightLabel" class="text-sofel-blueDark">각 영역을 눌러 상세 역할을 확인하세요</span>
+        </div>
+        <div class="w-full h-7 rounded-full overflow-hidden flex shadow-inner bg-white">
+          <button type="button" data-mat="pbat" class="mat-bar h-full bg-sofel-blueDark text-white text-[11px] font-bold flex items-center justify-center hover:brightness-110 transition" style="width: 50%;">PBAT 50%</button>
+          <button type="button" data-mat="pha" class="mat-bar h-full bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center hover:brightness-110 transition" style="width: 30%;">PHA 30%</button>
+          <button type="button" data-mat="pla" class="mat-bar h-full bg-sofel-ink text-white text-[11px] font-bold flex items-center justify-center hover:brightness-110 transition" style="width: 20%;">PLA 20%</button>
+        </div>
+      </div>
+
+      <!-- 3 Material Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div id="mat-pbat" class="mat-card rounded-2xl p-5 border-2 border-sofel-blueDark bg-sofel-sky/35 transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-base font-extrabold text-sofel-blueDark">PBAT</span>
+            <span class="text-[11px] font-bold bg-white text-sofel-blueDark px-2.5 py-0.5 rounded-full">50%</span>
+          </div>
+          <h3 class="text-sm font-bold text-sofel-ink mb-1.5">유연성과 탄성, 말랑한 촉감 구현</h3>
+          <p class="text-xs text-sofel-muted leading-relaxed">
+            뛰어난 유연성과 충격 흡수력으로 떨어뜨렸을 때 내부 섀도우로 전달되는 충격을 완화하고, 손끝에 닿는 부드럽고 말랑한 그립감을 완성합니다.
+          </p>
+        </div>
+
+        <div id="mat-pha" class="mat-card rounded-2xl p-5 border-2 border-transparent bg-emerald-50/70 transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-base font-extrabold text-emerald-700">PHA</span>
+            <span class="text-[11px] font-bold bg-white text-emerald-700 px-2.5 py-0.5 rounded-full">30%</span>
+          </div>
+          <h3 class="text-sm font-bold text-sofel-ink mb-1.5">미생물 기반 자연 생분해 핵심 원료</h3>
+          <p class="text-xs text-sofel-muted leading-relaxed">
+            자연 속 미생물 발효를 통해 얻어지는 바이오 소재로, 사용 후 폐기 시 환경 부담을 줄이는 지속가능 패키징의 핵심 역할을 담당합니다.
+          </p>
+        </div>
+
+        <div id="mat-pla" class="mat-card rounded-2xl p-5 border-2 border-transparent bg-sofel-cream transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-base font-extrabold text-sofel-ink">PLA</span>
+            <span class="text-[11px] font-bold bg-white text-sofel-ink px-2.5 py-0.5 rounded-full">20%</span>
+          </div>
+          <h3 class="text-sm font-bold text-sofel-ink mb-1.5">형태 유지력과 내구성 보완</h3>
+          <p class="text-xs text-sofel-muted leading-relaxed">
+            식물 유래 전분 기반 소재로, 말랑한 외장 케이스가 쉽게 처지거나 변형되지 않도록 내부 리필 트레이와 테두리의 형태를 단단히 받쳐줍니다.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         4 & 5. Drop-Test Simulator + Vegan Derma Formula Dashboard
+    ========================================================== -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- 4. 낙하 테스트 시뮬레이터 -->
+      <section id="droptest" class="scroll-mt-24 lg:col-span-7 card-editorial rounded-[2rem] p-6 flex flex-col justify-between">
+        <div>
+          <span class="text-[11px] font-bold tracking-widest text-sofel-blueDark uppercase">Drop-Test Simulator</span>
+          <h2 class="text-xl font-bold text-sofel-ink mt-1 mb-1">낙하 테스트 충격 흡수 시뮬레이터</h2>
+          <p class="text-xs text-sofel-muted mb-4">낙하 높이(0.5m ~ 2.0m)를 조절하고 두 케이스의 반응 차이를 확인해 보세요.</p>
+
+          <!-- Slider & Start Button -->
+          <div class="bg-sofel-cream rounded-2xl p-4 border border-sofel-creamDark mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex-1">
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="font-bold text-sofel-ink">낙하 높이</span>
+                <span id="heightLabel" class="font-extrabold text-sofel-blueDark">1.0m</span>
+              </div>
+              <input id="heightSlider" type="range" min="0.5" max="2.0" step="0.1" value="1.0" class="w-full accent-sofel-blueDark cursor-pointer" />
+              <div class="flex justify-between text-[10px] text-sofel-muted mt-0.5">
+                <span>0.5m (테이블)</span>
+                <span>1.2m (손 높이)</span>
+                <span>2.0m (선반)</span>
+              </div>
+            </div>
+            <button id="runDropBtn" type="button" class="bg-sofel-ink hover:bg-sofel-blueDark text-white text-xs font-bold px-5 py-3 rounded-xl transition shrink-0 shadow-sm">
+              낙하 테스트 시작 ▶
+            </button>
+          </div>
+
+          <!-- Animation Arena -->
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <div class="bg-gray-50 rounded-2xl p-3 border border-gray-200 h-52 relative flex flex-col items-center overflow-hidden">
+              <span class="text-[11px] font-bold text-gray-500 z-10">일반 아크릴 하드케이스</span>
+              <div id="hardCaseBox" class="mt-3 w-14 h-14 rounded-lg bg-gray-300 border-2 border-gray-400 flex items-center justify-center relative">
+                <div class="w-9 h-9 bg-sofel-rose/75 rounded-sm"></div>
+                <span id="hardCrackIcon" class="hidden absolute inset-0 flex items-center justify-center text-2xl">💥</span>
+              </div>
+              <div class="w-full h-2 bg-gray-200 rounded-full mt-auto"></div>
+              <p id="hardStatusText" class="text-[11px] font-bold text-rose-500 mt-1.5 h-4"></p>
+            </div>
+
+            <div class="bg-sofel-sky/50 rounded-2xl p-3 border border-sofel-blue/60 h-52 relative flex flex-col items-center overflow-hidden">
+              <span class="text-[11px] font-bold text-sofel-blueDark z-10">SOFEL 바이오 생분해 말랑 케이스</span>
+              <div id="softCaseBox" class="mt-3 w-14 h-14 rounded-[38%] bg-gradient-to-br from-sofel-sky to-sofel-blueDark border-2 border-white shadow-md flex items-center justify-center">
+                <span class="font-logo text-[11px] text-white tracking-wider">SOFEL</span>
+              </div>
+              <div class="w-full h-2 bg-sofel-blue/60 rounded-full mt-auto"></div>
+              <p id="softStatusText" class="text-[11px] font-bold text-sofel-blueDark mt-1.5 h-4"></p>
+            </div>
+          </div>
+
+          <!-- Readout Gauges -->
+          <div class="grid grid-cols-3 gap-2.5 text-center bg-sofel-cream rounded-2xl p-3.5 border border-sofel-creamDark">
+            <div>
+              <p class="text-[10px] text-sofel-muted font-semibold">충격 흡수율</p>
+              <p id="absorbReadout" class="text-lg font-extrabold text-sofel-blueDark mt-0.5">88%</p>
+            </div>
+            <div class="border-x border-sofel-creamDark">
+              <p class="text-[10px] text-sofel-muted font-semibold">파손 위험도</p>
+              <p id="riskReadout" class="text-lg font-extrabold text-emerald-600 mt-0.5">낮음</p>
+            </div>
+            <div>
+              <p class="text-[10px] text-sofel-muted font-semibold">탄성 회복 상태</p>
+              <p id="bounceReadout" class="text-lg font-extrabold text-sofel-ink mt-0.5">복원 완료</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 비건 더마 성분 대시보드 -->
+      <section id="formula" class="scroll-mt-24 lg:col-span-5 card-editorial rounded-[2rem] p-6 flex flex-col justify-between">
+        <div>
+          <span class="text-[11px] font-bold tracking-widest text-sofel-rose uppercase">Vegan Derma Formula</span>
+          <h2 class="text-xl font-bold text-sofel-ink mt-1 mb-1">비건 더마 성분 배합</h2>
+          <p class="text-xs text-sofel-muted mb-4">메이크업이 피부에 머무는 동안 편안함을 지켜주도록 설계했습니다.</p>
+
+          <!-- Chart.js Doughnut Chart -->
+          <div class="relative h-48 mb-4">
+            <canvas id="formulaChart"></canvas>
+          </div>
+
+          <!-- Compliance-Safe Benefit Cards -->
+          <div class="space-y-2.5">
+            <div class="bg-sofel-sky/45 rounded-2xl p-3.5 border border-sofel-blue/50">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-sofel-ink">💧 판테놀 (Panthenol)</span>
+                <span class="text-[11px] font-extrabold text-sofel-blueDark">12%</span>
+              </div>
+              <p class="text-[11px] text-sofel-muted leading-relaxed">
+                보습에 도움을 주고 피부 장벽을 편안하게 지켜주어, 수정 화장 시 건조함 없이 부드럽게 밀착됩니다.
+              </p>
+            </div>
+
+            <div class="bg-sofel-rose/15 rounded-2xl p-3.5 border border-sofel-rose/40">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-sofel-ink">✨ 식물성 PDRN</span>
+                <span class="text-[11px] font-extrabold text-rose-500">8%</span>
+              </div>
+              <p class="text-[11px] text-sofel-muted leading-relaxed">
+                잦은 메이크업과 외부 환경으로 지치기 쉬운 눈가 피부의 컨디셔닝 케어에 도움을 줍니다.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         6. 컬러 라인업 & 리필 교체 모션 데모 (Integrated Section)
+    ========================================================== -->
+    <section id="refill" class="scroll-mt-24 card-editorial rounded-[2rem] p-6 sm:p-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+        <div>
+          <span class="text-[11px] font-bold tracking-widest text-sofel-blueDark uppercase">Color Lineup &amp; Refill Motion</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-sofel-ink mt-1">컬러 라인업 &amp; 3단계 리필 교체 모션 데모</h2>
+          <p class="text-xs sm:text-sm text-sofel-muted mt-1">
+            4가지 컬러 칩을 눌러 톤 정보를 확인하고, 새 리필 팬이 <strong>쏙 끼워 고정</strong>되는 과정을 모션으로 체험해 보세요.
+          </p>
+        </div>
+
+        <!-- Sound Toggle (Muted by default) -->
+        <button id="soundToggle" type="button" class="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs font-bold bg-sofel-cream border border-sofel-blue px-3.5 py-2 rounded-full text-sofel-ink hover:bg-sofel-sky transition">
+          <span id="soundIcon">🔇</span>
+          <span id="soundLabel">효과음 꺼짐</span>
+        </button>
+      </div>
+
+      <!-- 4-Shade Palette Selector Chips -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
+        <button type="button" data-shade="rose" class="shade-chip flex items-center gap-2.5 text-left bg-sofel-cream hover:bg-sofel-sky/50 px-3.5 py-2.5 rounded-2xl border border-sofel-creamDark transition">
+          <span class="w-5 h-5 rounded-full border-2 border-white shadow-sm shrink-0" style="background: #d896a3;"></span>
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-sofel-ink truncate">01 로지 페탈</p>
+            <p class="text-[10px] text-sofel-muted">쿨톤 · 소프트 매트</p>
+          </div>
+        </button>
+        <button type="button" data-shade="peach" class="shade-chip flex items-center gap-2.5 text-left bg-sofel-cream hover:bg-sofel-sky/50 px-3.5 py-2.5 rounded-2xl border border-sofel-creamDark transition">
+          <span class="w-5 h-5 rounded-full border-2 border-white shadow-sm shrink-0" style="background: #e5a58d;"></span>
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-sofel-ink truncate">02 피치 코랄</p>
+            <p class="text-[10px] text-sofel-muted">웜톤 · 벨벳 매트</p>
+          </div>
+        </button>
+        <button type="button" data-shade="sand" class="shade-chip flex items-center gap-2.5 text-left bg-sofel-cream hover:bg-sofel-sky/50 px-3.5 py-2.5 rounded-2xl border border-sofel-creamDark transition">
+          <span class="w-5 h-5 rounded-full border-2 border-white shadow-sm shrink-0" style="background: #d0b095;"></span>
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-sofel-ink truncate">03 웜 샌드</p>
+            <p class="text-[10px] text-sofel-muted">뉴트럴 · 파인 매트</p>
+          </div>
+        </button>
+        <button type="button" data-shade="shimmer" class="shade-chip ring-2 ring-sofel-blueDark flex items-center gap-2.5 text-left bg-sofel-sky/60 px-3.5 py-2.5 rounded-2xl border border-sofel-blue transition">
+          <span class="w-5 h-5 rounded-full border-2 border-white shadow-sm shrink-0" style="background: #efe5dc;"></span>
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-sofel-ink truncate">04 펄 쉬머</p>
+            <p class="text-[10px] text-sofel-muted">전체 톤 · 글로우</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- Motion Stage + Controls -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <!-- 3D-like Squishy Compact Animation Stage -->
+        <div class="lg:col-span-7 bg-sofel-cream rounded-[2rem] border border-sofel-blue/40 p-5 sm:p-8 relative overflow-hidden">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <span id="stageStepBadge" class="text-[11px] font-extrabold bg-white text-sofel-blueDark px-3 py-1.5 rounded-full shadow-sm border border-sofel-blue/40">
+              STEP 1 · 하단 홈 눌러 분리 (Pop-out)
+            </span>
+            <span id="selectedShadeSummary" class="text-[11px] font-semibold text-sofel-muted">04 펄 쉬머 · 전체 톤</span>
+          </div>
+
+          <div id="compactStage" class="compact-stage state-pop flex flex-col items-center justify-center py-6 sm:py-8">
+            <div class="squishy-case relative w-[270px] sm:w-[310px] p-5 sm:p-6 rounded-[3rem] border-2 border-white/80">
+              <div class="cream-tray rounded-[2rem] p-3.5">
+                <div class="grid grid-cols-2 gap-3.5 relative">
+                  <!-- Pan 1 -->
+                  <div class="eyeshadow-pan aspect-square rounded-2xl flex items-end justify-center p-2.5 select-none" style="background: linear-gradient(145deg, #e7b2bc 0%, #d896a3 100%);">
+                    <span class="text-[10px] font-bold text-white/95 drop-shadow-sm">01 로지 페탈</span>
+                  </div>
+                  <!-- Pan 2 -->
+                  <div class="eyeshadow-pan aspect-square rounded-2xl flex items-end justify-center p-2.5 select-none" style="background: linear-gradient(145deg, #f4c2af 0%, #e5a58d 100%);">
+                    <span class="text-[10px] font-bold text-white/95 drop-shadow-sm">02 피치 코랄</span>
+                  </div>
+                  <!-- Pan 3 -->
+                  <div class="eyeshadow-pan aspect-square rounded-2xl flex items-end justify-center p-2.5 select-none" style="background: linear-gradient(145deg, #e2c8b0 0%, #d0b095 100%);">
+                    <span class="text-[10px] font-bold text-white/95 drop-shadow-sm">03 웜 샌드</span>
+                  </div>
+                  <!-- Pan 4: Refill Target Slot -->
+                  <div class="pan-slot aspect-square rounded-2xl relative">
+                    <div class="ripple-ring absolute -inset-2 rounded-3xl border-[3px] border-sofel-blueDark"></div>
+
+                    <div class="lock-badge absolute top-0 left-1/2 z-30 bg-sofel-ink text-white text-[11px] font-extrabold px-3 py-1 rounded-full shadow-lg whitespace-nowrap">
+                      장착 완료 ✨
+                    </div>
+
+                    <span class="sparkle-item absolute -top-2 -right-2 text-base z-30 pointer-events-none" style="--tx: 16px; --ty: -16px;">✦</span>
+                    <span class="sparkle-item absolute -top-2 -left-2 text-sm z-30 pointer-events-none text-sofel-blueDark" style="--tx: -16px; --ty: -14px;">✦</span>
+                    <span class="sparkle-item absolute -bottom-2 -right-2 text-sm z-30 pointer-events-none text-sofel-blueDark" style="--tx: 14px; --ty: 14px;">✦</span>
+
+                    <div id="oldPan" class="old-pan absolute inset-0 rounded-2xl border-2 border-white/80 flex items-center justify-center p-2 z-10 shadow-md" style="background: linear-gradient(145deg, #d7d0c7 0%, #c6beb4 100%);">
+                      <div class="w-3/4 h-3/4 rounded-lg border border-dashed border-white/75 flex items-center justify-center bg-black/5">
+                        <span class="text-[10px] font-bold text-white text-center leading-tight">다 쓴 팬<br/>분리</span>
+                      </div>
+                    </div>
+
+                    <div id="newPan" class="new-pan eyeshadow-pan absolute inset-0 rounded-2xl border-2 border-white flex items-end justify-center p-2.5 z-20 overflow-hidden" style="background: linear-gradient(145deg, #f6f0ea 0%, #eadfd4 100%);">
+                      <div id="newPanShimmer" class="shimmer-overlay absolute inset-0 pointer-events-none"></div>
+                      <span id="newPanLabel" class="relative text-[10px] font-bold text-sofel-ink drop-shadow-sm">04 펄 쉬머</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Subtle Bottom Notch -->
+              <div class="mt-3.5 flex flex-col items-center relative">
+                <div class="w-16 h-2.5 rounded-full bg-white/70 border border-sofel-blueDark/25 shadow-inner flex items-center justify-center">
+                  <span class="w-6 h-0.5 rounded-full bg-sofel-blueDark/50"></span>
+                </div>
+                <span class="font-logo text-[11px] tracking-widest text-white/95 mt-1">SOFEL</span>
+
+                <div class="push-indicator absolute -bottom-7 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center pointer-events-none">
+                  <span class="text-2xl drop-shadow-md">👆</span>
+                  <span class="text-[10px] font-extrabold bg-sofel-ink text-white px-2 py-0.5 rounded-full -mt-1 whitespace-nowrap">홈 누르기</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls + 3 Synced Step Cards -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-sofel-cream rounded-2xl p-3 border border-sofel-creamDark">
+            <button id="playPauseBtn" type="button" class="flex-1 min-w-[120px] inline-flex items-center justify-center gap-1.5 bg-sofel-blueDark hover:bg-sofel-ink text-white text-xs font-bold px-4 py-2.5 rounded-xl transition">
+              <span id="playPauseIcon">⏸</span>
+              <span id="playPauseText">자동 재생 중</span>
+            </button>
+            <div class="flex items-center gap-1">
+              <button id="prevBtn" type="button" class="bg-white hover:bg-sofel-sky text-sofel-ink text-xs font-bold px-3 py-2.5 rounded-xl border border-sofel-creamDark transition">← 이전</button>
+              <button id="nextBtn" type="button" class="bg-white hover:bg-sofel-sky text-sofel-ink text-xs font-bold px-3 py-2.5 rounded-xl border border-sofel-creamDark transition">다음 →</button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <button type="button" data-step="0" class="step-card active w-full text-left bg-sofel-cream rounded-2xl p-4 border-2 border-sofel-creamDark flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-sofel-sky text-sofel-blueDark font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
+              <div>
+                <h3 class="text-sm font-bold text-sofel-ink">하단 홈을 살짝 눌러 다 쓴 팬 분리</h3>
+                <p class="text-xs text-sofel-muted mt-0.5 leading-relaxed">말랑한 케이스 하단 홈을 부드럽게 누르면 다 쓴 팬이 위로 가볍게 분리됩니다.</p>
+              </div>
+            </button>
+
+            <button type="button" data-step="1" class="step-card w-full text-left bg-sofel-cream rounded-2xl p-4 border-2 border-sofel-creamDark flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-sofel-sky text-sofel-blueDark font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
+              <div>
+                <h3 class="text-sm font-bold text-sofel-ink">새 리필 팬을 방향에 맞춰 정렬 후 넣기</h3>
+                <p class="text-xs text-sofel-muted mt-0.5 leading-relaxed">원하는 컬러의 새 리필 팬을 빈 슬롯 방향에 맞춰 천천히 내려놓습니다.</p>
+              </div>
+            </button>
+
+            <button type="button" data-step="2" class="step-card w-full text-left bg-sofel-cream rounded-2xl p-4 border-2 border-sofel-creamDark flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-sofel-sky text-sofel-blueDark font-extrabold text-xs flex items-center justify-center shrink-0">3</span>
+              <div>
+                <h3 class="text-sm font-bold text-sofel-ink">가볍게 눌러 부드럽게 장착 완료</h3>
+                <p class="text-xs text-sofel-muted mt-0.5 leading-relaxed">살짝 눌러주면 쏙 끼워 고정되어 흔들림 없는 안정적인 잠금 상태가 유지됩니다.</p>
+              </div>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between bg-sofel-cream rounded-2xl px-4 py-2.5 border border-sofel-creamDark">
+            <span class="text-xs font-bold text-sofel-ink">재생 속도</span>
+            <div class="flex items-center gap-1 bg-white p-1 rounded-full border border-sofel-creamDark">
+              <button type="button" data-speed="0.7" class="speed-btn text-[10px] font-bold px-2.5 py-1 rounded-full text-sofel-muted hover:text-sofel-ink transition">0.7x</button>
+              <button type="button" data-speed="1" class="speed-btn active text-[10px] font-bold px-2.5 py-1 rounded-full bg-sofel-sky text-sofel-blueDark transition">1.0x</button>
+              <button type="button" data-speed="1.5" class="speed-btn text-[10px] font-bold px-2.5 py-1 rounded-full text-sofel-muted hover:text-sofel-ink transition">1.5x</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         7 & 8. 타사 대비 경쟁력 비교표 + 2030 선호도 투표 위젯
+    ========================================================== -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- 7. 경쟁력 비교표 -->
+      <section id="compare" class="scroll-mt-24 lg:col-span-7 card-editorial rounded-[2rem] p-6">
+        <span class="text-[11px] font-bold tracking-widest text-sofel-blueDark uppercase">Competitor Comparison</span>
+        <h2 class="text-xl font-bold text-sofel-ink mt-1 mb-4">타사 대비 경쟁력 비교표</h2>
+
+        <div class="overflow-x-auto rounded-2xl border border-sofel-creamDark">
+          <table class="w-full text-center text-xs border-collapse">
+            <thead>
+              <tr class="bg-sofel-cream text-sofel-muted">
+                <th class="py-3 px-3 text-left font-semibold">구분</th>
+                <th class="py-3 px-2 font-semibold">기존 트렌드 색조</th>
+                <th class="py-3 px-2 font-semibold">기존 비건 색조</th>
+                <th class="py-3 px-3 font-extrabold text-sofel-blueDark bg-sofel-sky">SOFEL (소펠)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-sofel-creamDark">
+              <tr>
+                <td class="py-3 px-3 text-left font-bold text-sofel-ink">용기 소재</td>
+                <td class="py-3 px-2 text-sofel-muted">일반 플라스틱</td>
+                <td class="py-3 px-2 text-sofel-muted">일부 재생 용기</td>
+                <td class="py-3 px-3 font-bold text-sofel-blueDark bg-sofel-sky/35">바이오 생분해 소재</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 text-left font-bold text-sofel-ink">내구성 (충격 완화)</td>
+                <td class="py-3 px-2 text-sofel-muted">취약 (파손 쉬움)</td>
+                <td class="py-3 px-2 text-sofel-muted">보통~취약</td>
+                <td class="py-3 px-3 font-bold text-sofel-blueDark bg-sofel-sky/35">말랑 충격 흡수 설계</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 text-left font-bold text-sofel-ink">성분 (더마 케어)</td>
+                <td class="py-3 px-2 text-sofel-muted">발색 중심</td>
+                <td class="py-3 px-2 text-sofel-muted">비건 원료 중심</td>
+                <td class="py-3 px-3 font-bold text-sofel-blueDark bg-sofel-sky/35">판테놀 · PDRN 함유</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 text-left font-bold text-sofel-ink">리필 구조</td>
+                <td class="py-3 px-2 text-sofel-muted">대부분 일체형</td>
+                <td class="py-3 px-2 text-sofel-muted">일부 지원</td>
+                <td class="py-3 px-3 font-bold text-sofel-blueDark bg-sofel-sky/35">간편 교체형 리필 팬</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 text-left font-bold text-sofel-ink">컬러 다양성</td>
+                <td class="py-3 px-2 text-sofel-muted">높음</td>
+                <td class="py-3 px-2 text-sofel-muted">제한적</td>
+                <td class="py-3 px-3 font-bold text-sofel-blueDark bg-sofel-sky/35">데일리 4구 밸런스</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 8. 2030 선호도 투표 위젯 -->
+      <section id="poll" class="scroll-mt-24 lg:col-span-5 card-editorial rounded-[2rem] p-6 flex flex-col justify-between">
+        <div>
+          <span class="text-[11px] font-bold tracking-widest text-sofel-rose uppercase">2030 Preference Poll</span>
+          <h2 class="text-xl font-bold text-sofel-ink mt-1 mb-1">가장 기대되는 포인트는?</h2>
+          <p class="text-xs text-sofel-muted mb-4">항목을 눌러 SOFEL MVP 선호도 투표에 참여해 보세요.</p>
+
+          <div class="space-y-2.5">
+            <button type="button" data-vote="case" class="vote-btn w-full text-left bg-sofel-cream hover:bg-sofel-sky/50 rounded-2xl p-3 border border-sofel-creamDark transition">
+              <div class="flex justify-between text-xs font-bold text-sofel-ink mb-1.5">
+                <span>🛡️ 말랑 생분해 케이스</span>
+                <span class="vote-pct text-sofel-blueDark" data-for="case">44%</span>
+              </div>
+              <div class="w-full h-2 bg-white rounded-full overflow-hidden">
+                <div class="vote-bar h-full bg-sofel-blueDark rounded-full transition-all duration-500" data-for="case" style="width: 44%;"></div>
+              </div>
+            </button>
+
+            <button type="button" data-vote="derma" class="vote-btn w-full text-left bg-sofel-cream hover:bg-sofel-sky/50 rounded-2xl p-3 border border-sofel-creamDark transition">
+              <div class="flex justify-between text-xs font-bold text-sofel-ink mb-1.5">
+                <span>💧 판테놀·PDRN 더마 성분</span>
+                <span class="vote-pct text-rose-500" data-for="derma">26%</span>
+              </div>
+              <div class="w-full h-2 bg-white rounded-full overflow-hidden">
+                <div class="vote-bar h-full bg-sofel-rose rounded-full transition-all duration-500" data-for="derma" style="width: 26%;"></div>
+              </div>
+            </button>
+
+            <button type="button" data-vote="refill" class="vote-btn w-full text-left bg-sofel-cream hover:bg-sofel-sky/50 rounded-2xl p-3 border border-sofel-creamDark transition">
+              <div class="flex justify-between text-xs font-bold text-sofel-ink mb-1.5">
+                <span>♻️ 간편 리필 시스템</span>
+                <span class="vote-pct text-emerald-600" data-for="refill">18%</span>
+              </div>
+              <div class="w-full h-2 bg-white rounded-full overflow-hidden">
+                <div class="vote-bar h-full bg-emerald-500 rounded-full transition-all duration-500" data-for="refill" style="width: 18%;"></div>
+              </div>
+            </button>
+
+            <button type="button" data-vote="color" class="vote-btn w-full text-left bg-sofel-cream hover:bg-sofel-sky/50 rounded-2xl p-3 border border-sofel-creamDark transition">
+              <div class="flex justify-between text-xs font-bold text-sofel-ink mb-1.5">
+                <span>🎨 데일리 4구 컬러</span>
+                <span class="vote-pct text-amber-600" data-for="color">12%</span>
+              </div>
+              <div class="w-full h-2 bg-white rounded-full overflow-hidden">
+                <div class="vote-bar h-full bg-sofel-peach rounded-full transition-all duration-500" data-for="color" style="width: 12%;"></div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <p id="pollStatus" class="text-[11px] font-semibold text-sofel-blueDark mt-4 text-center">
+          현재 총 <span id="totalVotes">100</span>명 참여 (샘플 데이터)
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-sofel-blue/40 py-5 px-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-[11px] text-sofel-muted">
+      <p class="font-bold text-sofel-ink">피사제팀 · 유한대학교 의료뷰티학과</p>
+      <p>※ 본 대시보드 내 낙하 테스트·배합 수치·투표 데이터는 MVP 쇼케이스용 시뮬레이션 예시입니다.</p>
+    </div>
+  </footer>
+
+  <script>
+    // 1. Hero Image Upload, Drag & Drop, and Inline SVG Fallback
+    const heroImg = document.getElementById('heroProductImg');
+    const heroSvgFallback = document.getElementById('heroSvgFallback');
+    const heroUploadInput = document.getElementById('heroUploadInput');
+    const imageDropzone = document.getElementById('imageDropzone');
+
+    heroImg.addEventListener('error', () => {
+      heroImg.classList.add('hidden');
+      heroSvgFallback.classList.remove('hidden');
+      heroSvgFallback.classList.add('flex');
+    });
+
+    function loadHeroFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        heroImg.src = e.target.result;
+        heroImg.classList.remove('hidden');
+        heroSvgFallback.classList.add('hidden');
+        heroSvgFallback.classList.remove('flex');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    heroUploadInput.addEventListener('change', (e) => loadHeroFile(e.target.files[0]));
+    ['dragenter', 'dragover'].forEach(evt => {
+      imageDropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        imageDropzone.classList.add('dropzone-active');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      imageDropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        imageDropzone.classList.remove('dropzone-active');
+      });
+    });
+    imageDropzone.addEventListener('drop', (e) => loadHeroFile(e.dataTransfer.files[0]));
+
+    // 2. Interactive Hero Hotspots
+    const hotspotInfo = {
+      1: {
+        num: '1',
+        cls: 'bg-sofel-blueDark',
+        title: '바이오 생분해 말랑 외장 케이스 (PBAT·PHA·PLA)',
+        desc: '충격 흡수 & 탄성 회복력을 갖춘 말랑한 스퀴시 범퍼 구조로 낙하 파손 걱정을 줄이고 먼지 부착을 최소화했습니다.'
+      },
+      2: {
+        num: '2',
+        cls: 'bg-sofel-rose',
+        title: '비건 + 판테놀 & PDRN 더마 섀도우',
+        desc: '보습에 도움을 주는 판테놀과 피부 컨디셔닝 케어에 도움을 주는 식물성 PDRN을 더해 바를수록 편안한 밀착감을 제공합니다.'
+      },
+      3: {
+        num: '3',
+        cls: 'bg-sofel-ink',
+        title: '간편 교체형 리필 팬 구조',
+        desc: '하단 홈을 눌러 다 쓴 팬을 분리하고 새 리필 팬을 쏙 끼워 고정하는 방식으로 환경 부담과 재구매 비용을 줄입니다.'
+      }
+    };
+
+    document.querySelectorAll('.hotspot-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const d = hotspotInfo[btn.dataset.hotspot];
+        if (!d) return;
+        const badge = document.getElementById('hsBadge');
+        badge.textContent = d.num;
+        badge.className = `w-7 h-7 rounded-full text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 ${d.cls}`;
+        document.getElementById('hsTitle').textContent = d.title;
+        document.getElementById('hsDesc').textContent = d.desc;
+      });
+    });
+
+    // 3. Interactive Biodegradable Material Bar
+    const matLabels = {
+      pbat: 'PBAT (50%): 유연성과 탄성, 말랑한 촉감 구현',
+      pha: 'PHA (30%): 미생물 기반 자연 생분해 핵심 원료',
+      pla: 'PLA (20%): 형태 유지력과 내구성 보완'
+    };
+    document.querySelectorAll('.mat-bar').forEach(bar => {
+      bar.addEventListener('click', () => {
+        const key = bar.dataset.mat;
+        document.getElementById('materialHighlightLabel').textContent = matLabels[key];
+        document.querySelectorAll('.mat-card').forEach(c => c.classList.remove('border-sofel-blueDark', 'border-emerald-500', 'border-sofel-ink'));
+        const activeCard = document.getElementById(`mat-${key}`);
+        if (key === 'pbat') activeCard.classList.add('border-sofel-blueDark');
+        if (key === 'pha') activeCard.classList.add('border-emerald-500');
+        if (key === 'pla') activeCard.classList.add('border-sofel-ink');
+      });
+    });
+
+    // 4. Drop-Test Simulator
+    const heightSlider = document.getElementById('heightSlider');
+    const heightLabel = document.getElementById('heightLabel');
+    const runDropBtn = document.getElementById('runDropBtn');
+    const hardCaseBox = document.getElementById('hardCaseBox');
+    const softCaseBox = document.getElementById('softCaseBox');
+    const hardCrackIcon = document.getElementById('hardCrackIcon');
+    const hardStatusText = document.getElementById('hardStatusText');
+    const softStatusText = document.getElementById('softStatusText');
+    const absorbReadout = document.getElementById('absorbReadout');
+    const riskReadout = document.getElementById('riskReadout');
+    const bounceReadout = document.getElementById('bounceReadout');
+
+    function updateDropReadout(h) {
+      const absorb = Math.max(76, Math.round(94 - (h - 0.5) * 10));
+      absorbReadout.textContent = `${absorb}%`;
+      riskReadout.textContent = h <= 1.3 ? '낮음' : '보통';
+      bounceReadout.textContent = '복원 완료';
+    }
+
+    heightSlider.addEventListener('input', () => {
+      const h = parseFloat(heightSlider.value);
+      heightLabel.textContent = `${h.toFixed(1)}m`;
+      updateDropReadout(h);
+    });
+
+    runDropBtn.addEventListener('click', () => {
+      const h = parseFloat(heightSlider.value);
+      const dropPx = Math.round(80 + (h - 0.5) * 32);
+      hardCaseBox.style.setProperty('--drop-px', `${dropPx}px`);
+      softCaseBox.style.setProperty('--drop-px', `${dropPx}px`);
+
+      hardCaseBox.classList.remove('anim-hard-drop');
+      softCaseBox.classList.remove('anim-soft-drop');
+      hardCrackIcon.classList.add('hidden');
+      hardStatusText.textContent = '';
+      softStatusText.textContent = '';
+      bounceReadout.textContent = '흡수 중...';
+
+      void hardCaseBox.offsetWidth;
+      hardCaseBox.classList.add('anim-hard-drop');
+      softCaseBox.classList.add('anim-soft-drop');
+
+      setTimeout(() => {
+        hardCrackIcon.classList.remove('hidden');
+        hardStatusText.textContent = h >= 1.0 ? '충격 파손 위험!' : '내부 균열 주의';
+      }, 650);
+      setTimeout(() => {
+        softStatusText.textContent = '말랑하게 탄성 복원!';
+        bounceReadout.textContent = '복원 완료';
+      }, 950);
+    });
+
+    // 5. Chart.js Vegan Derma Formula Doughnut Chart
+    const ctx = document.getElementById('formulaChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['비건 베이스', '자연 유래 피그먼트', '판테놀 보습', '식물성 PDRN 컨디셔닝'],
+        datasets: [{
+          data: [55, 25, 12, 8],
+          backgroundColor: ['#B7CBE2', '#F1B9A6', '#5E84AD', '#E4A8B2'],
+          borderColor: '#FFFFFF',
+          borderWidth: 3,
+          hoverOffset: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '62%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              boxWidth: 10,
+              padding: 10,
+              font: { family: 'Pretendard Variable, Noto Sans KR, sans-serif', size: 11 }
+            }
+          }
+        }
+      }
+    });
+
+    // 6. Integrated 3-Step Refill Motion Demo & 4-Shade Palette Sync
+    const stage = document.getElementById('compactStage');
+    const stageStepBadge = document.getElementById('stageStepBadge');
+    const stepCards = document.querySelectorAll('.step-card');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playPauseIcon = document.getElementById('playPauseIcon');
+    const playPauseText = document.getElementById('playPauseText');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const speedBtns = document.querySelectorAll('.speed-btn');
+    const shadeChips = document.querySelectorAll('.shade-chip');
+    const newPan = document.getElementById('newPan');
+    const newPanLabel = document.getElementById('newPanLabel');
+    const newPanShimmer = document.getElementById('newPanShimmer');
+    const selectedShadeSummary = document.getElementById('selectedShadeSummary');
+    const soundToggle = document.getElementById('soundToggle');
+    const soundIcon = document.getElementById('soundIcon');
+    const soundLabel = document.getElementById('soundLabel');
+
+    const refillSteps = [
+      { key: 'state-pop', badge: 'STEP 1 · 하단 홈 눌러 분리 (Pop-out)', duration: 2200 },
+      { key: 'state-insert', badge: 'STEP 2 · 새 리필 팬 정렬 후 넣기 (Insert)', duration: 2100 },
+      { key: 'state-lock', badge: 'STEP 3 · 부드럽게 장착 완료 (Lock)', duration: 2100 }
+    ];
+
+    const shadeData = {
+      rose: { label: '01 로지 페탈', summary: '01 로지 페탈 · 쿨톤 추천', bg: 'linear-gradient(145deg, #e7b2bc 0%, #d896a3 100%)', text: '#ffffff', shimmer: false },
+      peach: { label: '02 피치 코랄', summary: '02 피치 코랄 · 웜톤 추천', bg: 'linear-gradient(145deg, #f4c2af 0%, #e5a58d 100%)', text: '#ffffff', shimmer: false },
+      sand: { label: '03 웜 샌드', summary: '03 웜 샌드 · 뉴트럴 음영', bg: 'linear-gradient(145deg, #e2c8b0 0%, #d0b095 100%)', text: '#ffffff', shimmer: false },
+      shimmer: { label: '04 펄 쉬머', summary: '04 펄 쉬머 · 전체 톤', bg: 'linear-gradient(145deg, #f6f0ea 0%, #eadfd4 100%)', text: '#2C3540', shimmer: true }
+    };
+
+    let currentStep = 0;
+    let isPlaying = true;
+    let speed = 1;
+    let timer = null;
+    let soundOn = false;
+    let audioCtx = null;
+
+    function playSoftChime(type) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+        if (type === 'pop') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(440, now + 0.08);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.09);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+      } catch (e) {
+        // Ignore audio errors
+      }
+    }
+
+    function applyStep(idx) {
+      currentStep = (idx + refillSteps.length) % refillSteps.length;
+      const stepObj = refillSteps[currentStep];
+      stage.classList.remove('state-pop', 'state-insert', 'state-lock');
+      void stage.offsetWidth;
+      stage.classList.add(stepObj.key);
+      stageStepBadge.textContent = stepObj.badge;
+      stepCards.forEach((c, i) => c.classList.toggle('active', i === currentStep));
+
+      if (currentStep === 0) playSoftChime('pop');
+      if (currentStep === 2) playSoftChime('lock');
+
+      scheduleNext();
+    }
+
+    function scheduleNext() {
+      clearTimeout(timer);
+      if (!isPlaying) return;
+      timer = setTimeout(() => applyStep(currentStep + 1), refillSteps[currentStep].duration / speed);
+    }
+
+    playPauseBtn.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      playPauseIcon.textContent = isPlaying ? '⏸' : '▶';
+      playPauseText.textContent = isPlaying ? '자동 재생 중' : '자동 재생';
+      if (isPlaying) scheduleNext();
+      else clearTimeout(timer);
+    });
+    prevBtn.addEventListener('click', () => applyStep(currentStep - 1));
+    nextBtn.addEventListener('click', () => applyStep(currentStep + 1));
+    stepCards.forEach(card => card.addEventListener('click', () => applyStep(parseInt(card.dataset.step, 10))));
+
+    speedBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        speed = parseFloat(btn.dataset.speed);
+        document.documentElement.style.setProperty('--speed', speed);
+        speedBtns.forEach(b => {
+          b.classList.remove('bg-sofel-sky', 'text-sofel-blueDark');
+          b.classList.add('text-sofel-muted');
+        });
+        btn.classList.add('bg-sofel-sky', 'text-sofel-blueDark');
+        btn.classList.remove('text-sofel-muted');
+        scheduleNext();
+      });
+    });
+
+    shadeChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        const s = shadeData[chip.dataset.shade];
+        newPan.style.background = s.bg;
+        newPanLabel.textContent = s.label;
+        newPanLabel.style.color = s.text;
+        newPanShimmer.style.display = s.shimmer ? 'block' : 'none';
+        selectedShadeSummary.textContent = s.summary;
+
+        shadeChips.forEach(c => {
+          c.classList.remove('ring-2', 'ring-sofel-blueDark', 'bg-sofel-sky/60', 'border-sofel-blue');
+          c.classList.add('bg-sofel-cream', 'border-sofel-creamDark');
+        });
+        chip.classList.add('ring-2', 'ring-sofel-blueDark', 'bg-sofel-sky/60', 'border-sofel-blue');
+        chip.classList.remove('bg-sofel-cream', 'border-sofel-creamDark');
+
+        applyStep(1);
+      });
+    });
+
+    soundToggle.addEventListener('click', () => {
+      soundOn = !soundOn;
+      soundIcon.textContent = soundOn ? '🔊' : '🔇';
+      soundLabel.textContent = soundOn ? '효과음 켜짐' : '효과음 꺼짐';
+      if (soundOn) playSoftChime('lock');
+    });
+
+    applyStep(0);
+
+    // 7. 2030 Preference Poll Widget
+    const votes = { case: 44, derma: 26, refill: 18, color: 12 };
+    document.querySelectorAll('.vote-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        votes[btn.dataset.vote] += 1;
+        const total = Object.values(votes).reduce((a, b) => a + b, 0);
+        Object.keys(votes).forEach(k => {
+          const pct = Math.round((votes[k] / total) * 100);
+          document.querySelector(`.vote-pct[data-for="${k}"]`).textContent = `${pct}%`;
+          document.querySelector(`.vote-bar[data-for="${k}"]`).style.width = `${pct}%`;
+        });
+        document.getElementById('pollStatus').innerHTML = `투표가 반영되었습니다! 현재 총 <span id="totalVotes">${total}</span>명 참여`;
+      });
+    });
+  </script>
+</body>
+</html>
